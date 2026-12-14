@@ -1,65 +1,239 @@
-# Práctica 1.5 – Despliegue de un servidor web con HTTPS
+# Práctica 1.5 — Despliegue de servidor web con HTTPS
 
-## Descripción
+## 1. Objetivo
 
-En esta práctica se ha desplegado un servidor web LAMP en una instancia EC2 de AWS y se ha configurado una conexión segura HTTPS mediante un certificado SSL/TLS de Let's Encrypt.
+Desplegar un servidor web LAMP en una instancia EC2 de AWS y configurar HTTPS mediante un certificado SSL/TLS gratuito de Let's Encrypt.
 
-## Tecnologías utilizadas
+Para ello se utilizan:
+- Apache como servidor web.
+- PHP para ejecutar aplicaciones web.
+- MySQL como gestor de bases de datos.
+- No-IP para disponer de un dominio gratuito.
+- Certbot para obtener e instalar el certificado SSL/TLS.
 
-- **AWS EC2:** instancia donde se aloja el servidor.
-- **Apache:** servidor web.
-- **PHP:** lenguaje de programación del servidor.
-- **MySQL:** sistema gestor de bases de datos.
-- **Let's Encrypt:** autoridad de certificación para HTTPS.
-- **Certbot:** herramienta para obtener y configurar el certificado SSL/TLS.
-- **No-IP:** servicio utilizado para obtener un dominio gratuito.
+## 2. Procedimiento de ejecución
 
-## Configuración realizada
+### Paso 1. Descargar el repositorio
 
-1. Instalación de Apache, PHP y MySQL mediante un script Bash.
-2. Configuración del VirtualHost de Apache.
-3. Creación de un dominio gratuito en No-IP.
-4. Configuración del registro DNS para apuntar a la IP pública de la instancia EC2.
-5. Instalación de Certbot mediante Snap.
-6. Obtención e instalación del certificado SSL/TLS de Let's Encrypt.
-7. Configuración de Apache para utilizar HTTPS y redirigir automáticamente las conexiones HTTP.
-8. Comprobación de la renovación automática del certificado mediante el temporizador de Certbot.
+```bash
+git clone https://github.com/IzanGarciaMartin/practica1.5Despliegue.git
+cd practica1.5Despliegue
+```
 
-## Capturas de pantalla
+### Paso 2. Preparar el servidor LAMP
 
-## Capturas de pantalla
+Consultar los scripts disponibles:
 
-### Servidor LAMP funcionando
-![Servidor LAMP funcionando](evidencias/lamp_funcionando.png)
+```bash
+ls scripts/
+```
 
-### Grupo de seguridad de AWS
-![Grupo de seguridad](evidencias/Grupo_seg.png)
+Ejecutar el script de instalación LAMP incluido en el repositorio, si todavía no está instalado:
 
-### Dominio configurado en No-IP
-![Dominio No-IP](evidencias/Dominio_NoIp.png)
+```bash
+sudo bash scripts/NOMBRE_DEL_SCRIPT.sh
+```
 
-### Certbot instalado
-![Certbot instalado](evidencias/CertBot_instalado.png)
+El entorno debe disponer de Apache, PHP y MySQL.
 
-### Conexión HTTPS
-![Conexión segura HTTPS](evidencias/conexion_seg.png)
+Comprobar Apache:
 
-### Detalles del certificado HTTPS
-![Detalles del certificado](evidencias/detalles_certHTTPS.png)
+```bash
+sudo systemctl status apache2
+```
 
-## Uso de inteligencia artificial
+### Paso 3. Configurar el VirtualHost de Apache
 
-Se ha utilizado inteligencia artificial como herramienta de apoyo durante la realización de la práctica para:
+Consultar los archivos de configuración:
 
-- Revisar y corregir los scripts Bash utilizados.
-- Resolver dudas sobre los comandos y la configuración del servidor.
-- Recibir orientación paso a paso durante el despliegue.
-- Ayudar a identificar y solucionar errores durante la configuración.
+```bash
+ls conf/
+```
 
-La configuración, ejecución de los comandos y comprobaciones se han realizado en la propia instancia EC2.
+Revisar el VirtualHost para que Apache sirva la web utilizando el dominio de No-IP.
 
-## Autor
+El nombre del dominio debe coincidir con el que se utilizará posteriormente para solicitar el certificado.
 
-Izan García Martín
+Comprobar la configuración:
 
-2º DAW – IES Celia Viñas
+```bash
+sudo apache2ctl configtest
+```
+
+Resultado esperado:
+
+```text
+Syntax OK
+```
+
+### Paso 4. Configurar el dominio en No-IP
+
+1. Acceder a No-IP.
+2. Crear o utilizar un hostname gratuito.
+3. Asociarlo a la dirección IP pública de la instancia EC2.
+4. Comprobar que el dominio resuelve a la IP correcta.
+
+Comprobación:
+
+```bash
+nslookup TU_DOMINIO
+```
+
+La dirección obtenida debe coincidir con la IP pública de la instancia.
+
+### Paso 5. Instalar Certbot
+
+En esta práctica se utiliza Snap para instalar Certbot.
+
+Consultar si Snap está disponible:
+
+```bash
+snap version
+```
+
+Si es necesario, instalarlo:
+
+```bash
+sudo apt update
+sudo apt install snapd -y
+```
+
+Instalar Certbot:
+
+```bash
+sudo snap install --classic certbot
+```
+
+Crear el enlace para poder ejecutar Certbot:
+
+```bash
+sudo ln -s /snap/bin/certbot /usr/bin/certbot
+```
+
+Comprobar la instalación:
+
+```bash
+certbot --version
+```
+
+### Paso 6. Obtener e instalar el certificado HTTPS
+
+Ejecutar:
+
+```bash
+sudo certbot --apache -d TU_DOMINIO
+```
+
+Durante el proceso:
+1. Introducir un correo electrónico.
+2. Aceptar las condiciones del servicio.
+3. Completar la validación del dominio.
+4. Seleccionar la opción de redirección HTTP a HTTPS cuando se solicite.
+
+Certbot se encarga de obtener el certificado de Let's Encrypt y configurar Apache para utilizarlo.
+
+Los certificados quedan almacenados en:
+
+```text
+/etc/letsencrypt/live/TU_DOMINIO/
+```
+
+Archivos principales:
+- `fullchain.pem`: certificado y cadena de certificados.
+- `privkey.pem`: clave privada.
+
+### Paso 7. Comprobar HTTPS
+
+Comprobar la configuración de Apache:
+
+```bash
+sudo apache2ctl configtest
+```
+
+Comprobar el servicio:
+
+```bash
+sudo systemctl status apache2
+```
+
+Comprobar la conexión HTTPS:
+
+```bash
+curl -I https://TU_DOMINIO
+```
+
+Acceder desde el navegador:
+
+```text
+https://TU_DOMINIO
+```
+
+El navegador debe mostrar una conexión segura, sin advertencias de certificado.
+
+### Paso 8. Comprobar la redirección HTTP
+
+```bash
+curl -I http://TU_DOMINIO
+```
+
+Se debe obtener una respuesta de redirección, normalmente `301 Moved Permanently`, hacia HTTPS.
+
+## 3. Renovación automática del certificado
+
+Los certificados de Let's Encrypt tienen una validez limitada. Certbot permite renovarlos automáticamente.
+
+Comprobar el temporizador:
+
+```bash
+sudo systemctl status snap.certbot.renew.timer
+```
+
+Consultar los certificados instalados:
+
+```bash
+sudo certbot certificates
+```
+
+Probar la renovación sin modificar los certificados reales:
+
+```bash
+sudo certbot renew --dry-run
+```
+
+Si la prueba termina correctamente, la renovación automática está preparada.
+
+## 4. Problemas frecuentes
+
+| Problema | Posible solución |
+|---|---|
+| El dominio no resuelve | Comprobar la configuración DNS de No-IP y la IP pública. |
+| Certbot no puede validar el dominio | Comprobar que el dominio apunta a la instancia y que Apache responde por HTTP. |
+| Error al instalar el certificado | Revisar el VirtualHost y la configuración de Apache. |
+| Apache no arranca | Ejecutar `sudo apache2ctl configtest` y revisar los errores. |
+| No funciona HTTPS | Comprobar que el certificado existe y que Apache tiene habilitado SSL. |
+| Falla la renovación | Ejecutar `sudo certbot renew --dry-run` y revisar el temporizador. |
+
+## 5. Diferencias respecto a la práctica 1.4
+
+| Práctica 1.4 | Práctica 1.5 |
+|---|---|
+| Certificado autofirmado. | Certificado de Let's Encrypt. |
+| Generación mediante OpenSSL. | Obtención mediante Certbot. |
+| El navegador muestra advertencia. | El navegador reconoce el certificado. |
+| Configuración manual de Apache. | Certbot puede configurar Apache automáticamente. |
+| No tiene renovación automática integrada. | Certbot permite renovar automáticamente. |
+
+## 6. Evidencias
+
+- Servidor LAMP funcionando.
+- Grupo de seguridad de AWS.
+- Dominio configurado en No-IP.
+- Certbot instalado.
+- Conexión HTTPS.
+- Detalles del certificado HTTPS.
+
+## 7. Uso de inteligencia artificial
+
+Se ha utilizado inteligencia artificial como herramienta de apoyo para revisar scripts, resolver dudas sobre comandos y configuración del servidor, y solucionar errores durante el despliegue.
+
+La configuración y las comprobaciones se han realizado sobre la instancia EC2.
